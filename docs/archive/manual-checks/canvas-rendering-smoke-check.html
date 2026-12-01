@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Brain Storm Test</title>
+  <style>
+    body {
+      background: #090d16;
+      color: white;
+      font-family: sans-serif;
+      padding: 20px;
+    }
+    .container {
+      display: flex;
+      gap: 20px;
+    }
+    canvas {
+      border: 2px solid #00f0ff;
+    }
+  </style>
+</head>
+<body>
+  <h1>Brain Storm Test</h1>
+  <div class="container">
+    <div>
+      <h3>Left Board</h3>
+      <canvas id="left" width="300" height="600"></canvas>
+      <p>Controls: WASD</p>
+    </div>
+    <div>
+      <h3>Right Board</h3>
+      <canvas id="right" width="300" height="600"></canvas>
+      <p>Controls: Arrow Keys</p>
+    </div>
+  </div>
+
+  <script type="module">
+    // Test if canvases exist
+    const leftCanvas = document.getElementById('left');
+    const rightCanvas = document.getElementById('right');
+
+    console.log('Left canvas:', leftCanvas);
+    console.log('Right canvas:', rightCanvas);
+
+    // Draw something to confirm rendering works
+    const leftCtx = leftCanvas.getContext('2d');
+    const rightCtx = rightCanvas.getContext('2d');
+
+    leftCtx.fillStyle = '#00f0ff';
+    leftCtx.fillRect(50, 50, 100, 100);
+    leftCtx.fillStyle = 'white';
+    leftCtx.font = '20px sans-serif';
+    leftCtx.fillText('LEFT BOARD', 80, 105);
+
+    rightCtx.fillStyle = '#ff1493';
+    rightCtx.fillRect(50, 50, 100, 100);
+    rightCtx.fillStyle = 'white';
+    rightCtx.font = '20px sans-serif';
+    rightCtx.fillText('RIGHT BOARD', 70, 105);
+
+    console.log('Test rendering complete');
+  </script>
+</body>
+</html>

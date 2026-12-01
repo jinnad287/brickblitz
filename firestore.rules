@@ -1,0 +1,204 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: usernames
+    // Document ID: {usernameLower} (lowercase, 3-20 chars, [a-z0-9_])
+    // Fields:
+    //   - uid: string (required, immutable, must equal request.auth.uid)
+    //   - username: string (required, immutable, 3-20 chars, lower() == doc ID)
+    //   - createdAt: timestamp (required, immutable, must equal request.time)
+    //
+    // Collection: users
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required, immutable, must equal request.auth.uid)
+    //   - username: string (required, 3-20 chars, [a-zA-Z0-9_], must map to
+    //     a usernames/{lower} doc owned by request.auth.uid on create or change)
+    //   - blitzHighScore: int (required, 0..100000000)
+    //   - marathonHighScore: int (required, 0..100000000)
+    //   - bestScore: int (required, 0..100000000)
+    //   - updatedAt: timestamp (required, must equal request.time)
+    //
+    // Collection: chat
+    // Document ID: {messageId} (auto-generated)
+    // Fields:
+    //   - uid: string (required, immutable, must equal request.auth.uid)
+    //   - username: string (required, immutable, 3-20 chars)
+    //   - text: string (required, immutable, 1-300 chars)
+    //   - createdAt: timestamp (required, immutable, must equal request.time)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidScore(val) {
+      return val is int && val >= 0 && val <= 100000000;
+    }
+
+    // Uses existsAfter/getAfter so atomic runTransaction() writes creating
+    // both usernames/{lower} and users/{uid} together succeed, while still
+    // verifying ownership when the username doc already exists.
+    function ownsClaimedUsername(username) {
+      let lower = username.lower();
+      let usernamePath = /databases/$(database)/documents/usernames/$(lower);
+      return existsAfter(usernamePath) &&
+        getAfter(usernamePath).data.uid == request.auth.uid;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUsernameDoc(data, usernameLower) {
+      return hasOnlyAllowedFields(['uid', 'username', 'createdAt']) &&
+        hasRequiredFields(['uid', 'username', 'createdAt']) &&
+        data.uid is string &&
+        data.uid == request.auth.uid &&
+        data.username is string &&
+        data.username.size() >= 3 &&
+        data.username.size() <= 20 &&
+        usernameLower == data.username.lower() &&
+        usernameLower.matches('^[a-z0-9_]{3,20}$') &&
+        data.createdAt == request.time;
+    }
+
+    function isValidUserDoc(data) {
+      return hasOnlyAllowedFields([
+          'uid',
+          'username',
+          'usernameChangedAt',
+          'blitzHighScore',
+          'marathonHighScore',
+          'bestScore',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'uid',
+          'username',
+          'blitzHighScore',
+          'marathonHighScore',
+          'bestScore',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        data.uid == request.auth.uid &&
+        data.username is string &&
+        data.username.size() >= 3 &&
+        data.username.size() <= 20 &&
+        data.username.matches('^[a-zA-Z0-9_]{3,20}$') &&
+        (!('usernameChangedAt' in data) || data.usernameChangedAt is timestamp) &&
+        isValidScore(data.blitzHighScore) &&
+        isValidScore(data.marathonHighScore) &&
+        isValidScore(data.bestScore) &&
+        data.updatedAt == request.time;
+    }
+
+    function usernameChangeIsAllowed() {
+      return request.resource.data.username == resource.data.username
+        ? (
+            (!('usernameChangedAt' in resource.data) &&
+              !('usernameChangedAt' in request.resource.data)) ||
+            ('usernameChangedAt' in resource.data &&
+              'usernameChangedAt' in request.resource.data &&
+              request.resource.data.usernameChangedAt == resource.data.usernameChangedAt)
+          )
+        : (
+            ownsClaimedUsername(request.resource.data.username) &&
+            request.resource.data.usernameChangedAt == request.time &&
+            (!('usernameChangedAt' in resource.data) ||
+              request.time >= resource.data.usernameChangedAt + duration.value(7, 'd'))
+          );
+    }
+
+    function profileMovedAwayFromDeletedUsername() {
+      let userPath = /databases/$(database)/documents/users/$(resource.data.uid);
+      return existsAfter(userPath) &&
+        getAfter(userPath).data.uid == request.auth.uid &&
+        getAfter(userPath).data.username != resource.data.username &&
+        getAfter(userPath).data.usernameChangedAt == request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return hasOnlyAllowedFields(['uid', 'username', 'text', 'createdAt']) &&
+        hasRequiredFields(['uid', 'username', 'text', 'createdAt']) &&
+        data.uid is string &&
+        data.uid == request.auth.uid &&
+        data.username is string &&
+        data.username.size() >= 3 &&
+        data.username.size() <= 20 &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 300 &&
+        data.createdAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /usernames/{usernameLower} {
+      // Allow single-doc lookup for availability checks; disallow listing.
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+        isValidUsernameDoc(request.resource.data, usernameLower);
+      allow update: if false;
+      // Release the old name only in the same transaction as an allowed profile rename.
+      allow delete: if isOwner(resource.data.uid) &&
+        profileMovedAwayFromDeletedUsername();
+    }
+
+    match /users/{uid} {
+      // Public read for Global Leaderboard (contains no PII).
+      allow read: if true;
+      allow create: if isOwner(uid) &&
+        isValidUserDoc(request.resource.data) &&
+        ownsClaimedUsername(request.resource.data.username);
+      allow update: if isOwner(uid) &&
+        isValidUserDoc(request.resource.data) &&
+        uidNotModified() &&
+        usernameChangeIsAllowed();
+      allow delete: if false;
+    }
+
+    match /chat/{messageId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        isValidChatMessage(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Default deny all other paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

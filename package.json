@@ -1,0 +1,14 @@
+{
+  "name": "brickblitz",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node -e \"import fs from 'fs'; fs.mkdirSync('dist', {recursive: true}); fs.copyFileSync('index.html', 'dist/index.html'); fs.cpSync('src', 'dist/src', {recursive: true});\"",
+    "tauri": "tauri",
+    "build:dmg": "tauri build --bundles dmg"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
