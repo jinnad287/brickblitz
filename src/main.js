@@ -1782,16 +1782,27 @@ class MenuManager {
     const menu = document.getElementById('menu-overlay');
     if (!intro || !menu) return;
 
-    this.currentGame?.sound.playIntro();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.introTimer = setTimeout(() => {
       intro.classList.remove('active');
       intro.setAttribute('aria-hidden', 'true');
       menu.classList.add('active');
-      this.currentGame?.sound.cancelIntro();
-      this.currentGame?.startMenuMusic();
+      try {
+        this.currentGame?.sound.cancelIntro();
+        this.currentGame?.startMenuMusic();
+      } catch (error) {
+        console.warn('Menu audio could not start:', error);
+      }
       this.introTimer = null;
     }, reducedMotion ? 450 : 2450);
+
+    // Audio is optional; it must never prevent the loading screen from finishing.
+    try {
+      this.currentGame?.sound.playIntro();
+    } catch (error) {
+      console.warn('Intro audio could not start:', error);
+      this.currentGame?.sound.cancelIntro();
+    }
   }
 
   static init() {
