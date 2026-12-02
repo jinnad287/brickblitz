@@ -740,6 +740,8 @@ class BrickBlitzGame {
     this.previewCtx = previewCanvas.getContext('2d');
     this.mobilePreviewCanvas = document.getElementById('mobile-preview-canvas');
     this.mobilePreviewCtx = this.mobilePreviewCanvas?.getContext('2d');
+    this.mobileHoldCanvas = document.getElementById('mobile-hold-canvas');
+    this.mobileHoldCtx = this.mobileHoldCanvas?.getContext('2d');
     this.holdCanvas = holdCanvas;
     this.holdCtx = holdCanvas.getContext('2d');
 
@@ -1622,6 +1624,9 @@ class BrickBlitzGame {
 
   drawHoldPreview() {
     this.drawPiecePreview(this.holdCtx, this.holdCanvas, this.holdType);
+    if (this.mobileHoldCtx && this.mobileHoldCanvas) {
+      this.drawPiecePreview(this.mobileHoldCtx, this.mobileHoldCanvas, this.holdType);
+    }
   }
 
   // ═══════════════════════ Input Handling ══════════════════════════════
