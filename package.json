@@ -1,7 +1,7 @@
 {
   "name": "brickblitz",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "scripts": {
     "build": "node -e \"import fs from 'fs'; fs.mkdirSync('dist', {recursive: true}); fs.copyFileSync('index.html', 'dist/index.html'); fs.cpSync('src', 'dist/src', {recursive: true});\"",

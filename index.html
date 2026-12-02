@@ -559,6 +559,19 @@
       z-index: 1;
     }
 
+    .menu-topbar { position:absolute !important; z-index:4 !important; top:max(12px,env(safe-area-inset-top)); left:max(18px,env(safe-area-inset-left)); right:max(18px,env(safe-area-inset-right)); display:flex; align-items:center; justify-content:space-between; }
+    .menu-profile-trigger,.menu-more-trigger { min-width:48px; min-height:48px; border:1px solid rgba(129,183,255,.45); color:#fff; background:rgba(10,24,67,.88); cursor:pointer; touch-action:manipulation; }
+    .menu-profile-trigger { position:relative; width:50px; height:50px; border-radius:50%; font-size:25px; }
+    .menu-online-dot { position:absolute; right:0; bottom:0; width:13px; height:13px; border:2px solid #101a3e; border-radius:50%; background:#8b95a8; box-shadow:0 0 8px rgba(34,197,94,.5); }
+    .menu-profile-trigger.online .menu-online-dot { background:#22c55e; }
+    .menu-more-wrap { position:relative; }
+    .menu-more-trigger { width:50px; border-radius:12px; font-size:24px; }
+    .menu-more-panel { position:absolute; top:56px; right:0; display:none; width:190px; padding:7px; border:1px solid #42c8ff; border-radius:14px; background:rgba(9,26,78,.97); box-shadow:0 12px 32px #0008; }
+    .menu-more-panel.open { display:grid; gap:5px; }
+    .menu-more-panel button { min-height:48px; border:1px solid #ffffff25; border-radius:9px; background:#ffffff0d; color:#eef6ff; text-align:left; padding:0 14px; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; touch-action:manipulation; }
+    #profile-overlay { position:absolute; inset:0; z-index:125; display:none; flex-direction:column; overflow:hidden; padding:16px; background:linear-gradient(180deg,#102d82,#07133f 72%); }
+    #profile-overlay.active { display:flex; }
+
     @keyframes logoDrop {
       from { opacity: 0; transform: translateY(-14px) scale(0.95); }
       to { opacity: 1; transform: translateY(0) scale(1); }
@@ -1135,43 +1148,61 @@
     .lb-score { font-weight: 800; font-variant-numeric: tabular-nums; color: #0f172a; }
 
     .chat-box {
-      height: 230px;
+      height: min(38dvh, 340px);
+      min-height: 190px;
       overflow-y: auto;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      background: #f8fafc;
-      padding: 10px;
+      border: 1px solid #d5d1c9;
+      border-radius: 12px;
+      background-color: #e9e3d8;
+      background-image: radial-gradient(rgba(31,46,58,.055) 1px, transparent 1px);
+      background-size: 18px 18px;
+      padding: 12px 9px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 6px;
+      margin-bottom: 8px;
+      scroll-behavior: smooth;
     }
 
+    .chat-msg-row { display:flex; width:100%; justify-content:flex-start; }
+    .chat-msg-row.me { justify-content:flex-end; }
     .chat-msg {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12.5px;
-      color: #1e293b;
+      position:relative;
+      max-width:min(84%,420px);
+      border:1px solid rgba(15,23,42,.07);
+      border-radius:12px 12px 12px 3px;
+      padding:7px 9px 5px;
+      background:#fff;
+      color:#18212a;
+      box-shadow:0 1px 1px rgba(15,23,42,.1);
+      overflow-wrap:anywhere;
     }
 
-    .chat-msg.me {
-      background: #eff6ff;
-      border-color: #bfdbfe;
-    }
+    .chat-msg-row.me .chat-msg { border-radius:12px 12px 3px 12px; background:#d9fdd3; }
 
     .chat-msg-head {
-      font-size: 11px;
-      font-weight: 800;
-      color: #2563eb;
-      margin-bottom: 2px;
+      margin-bottom:3px;
+      color:#168c72;
+      font-size:10px;
+      font-weight:800;
     }
+    .chat-msg-body { white-space:pre-wrap; font-size:13px; line-height:1.35; }
+    .chat-msg-time { display:block; margin-top:3px; color:#68777c; text-align:right; font-size:9px; line-height:1; }
+    .chat-empty { align-self:center; margin:auto; padding:8px 12px; border-radius:12px; background:#fffdf7d9; color:#60717a; font-size:12px; text-align:center; }
 
-    .chat-send-row {
-      display: flex;
-      gap: 8px;
-    }
+    .chat-composer-wrap { position:relative; }
+    .chat-send-row { display:flex; align-items:center; gap:6px; padding:5px; border:1px solid #d1d9dc; border-radius:14px; background:#f8fbfc; }
+    .chat-send-row .comm-input { flex:1 1 auto; min-width:0; min-height:44px; padding:10px 11px; border:0; background:transparent; box-shadow:none; }
+    .chat-send-row .comm-input:focus { outline:0; }
+    .chat-emoji-toggle,.chat-send-btn { flex:0 0 48px; width:48px; height:48px; border:0; border-radius:50%; cursor:pointer; touch-action:manipulation; }
+    .chat-emoji-toggle { background:#e8eef1; color:#475a62; font-size:23px; }
+    .chat-send-btn { background:#167c68; color:white; font-size:20px; font-weight:900; }
+    .chat-send-btn:disabled { opacity:.55; cursor:wait; }
+    .chat-emoji-picker { position:absolute; z-index:3; left:0; bottom:calc(100% + 8px); display:none; grid-template-columns:repeat(8,minmax(34px,1fr)); gap:3px; width:min(100%,340px); max-height:190px; overflow:auto; padding:8px; border:1px solid #d6dee2; border-radius:14px; background:#fff; box-shadow:0 8px 28px #0f172a30; }
+    .chat-emoji-picker.open { display:grid; }
+    .chat-emoji-picker button { min-width:34px; min-height:38px; border:0; border-radius:8px; background:transparent; font-size:22px; cursor:pointer; touch-action:manipulation; }
+    .chat-emoji-picker button:hover { background:#edf3f5; }
+    .chat-send-status { min-height:16px; margin:4px 4px 0; color:#64748b; font-size:11px; }
 
     /* ── Countdown Overlay (3, 2, 1) ── */
     .countdown-num {
@@ -1866,28 +1897,50 @@
       }
 
       #menu-overlay.active { transform: none; }
-      .mobile-menu-main { display:flex; flex:1 1 auto; min-height:0; width:min(100%,420px); flex-direction:column; align-items:center; justify-content:center; gap:clamp(13px,2.4dvh,22px); padding:0 0 42px; }
+      .mobile-menu-main { display:flex; flex:1 1 auto; min-height:0; width:min(100%,420px); flex-direction:column; align-items:center; justify-content:center; gap:clamp(10px,2dvh,20px); padding:58px 0 18px; }
       .mobile-menu-main .brand-lockup { position:relative; top:-18px; margin:0; }
       .mobile-menu-main .brand-blocks { gap:5px; margin-bottom:9px; }
       .mobile-menu-main .b-cell { width:clamp(13px,4vw,18px); height:clamp(13px,4vw,18px); border-radius:3px; }
       .mobile-menu-main .brand-title { font-size:clamp(32px,9.4vw,46px); font-weight:1000; letter-spacing:.6px; }
       .mobile-menu-main .brand-title span { -webkit-text-stroke:.45px currentColor; }
-      .mobile-menu-main .net-badge { margin:0; }
+      .mobile-menu-main .net-badge { display:none; }
       .mobile-menu-main #btn-play { width:min(88%,340px); max-width:none; min-height:58px; padding:13px; border-radius:13px; font-size:22px; }
       .mobile-menu-main .mode-pill { width:min(88%,340px); max-width:none; margin:0; }
-      .mobile-menu-main #btn-community { width:min(88%,340px); max-width:none; }
+      .mobile-menu-main .mode-pill-btn { min-height:48px; touch-action:manipulation; }
       .mobile-menu-main .hi-card { width:min(88%,340px); max-width:none; margin:0; }
       .menu-icon-row { flex:0 0 auto; width:calc(100% + 28px); max-width:none; gap:0; margin:0 -14px calc(-1 * max(10px, env(safe-area-inset-bottom))); padding:7px 12px max(10px, env(safe-area-inset-bottom)); border-top:1px solid rgba(164,185,238,.2); background:linear-gradient(180deg,#101a3e,#0a102b); }
-      .menu-icon-row .icon-sq-btn { height:52px; flex-direction:column; gap:3px; border:0; border-radius:0; background:transparent; box-shadow:none; font-size:18px; }
+      .menu-icon-row .icon-sq-btn { height:52px; min-height:48px; flex-direction:column; gap:3px; border:0; border-radius:0; background:transparent; box-shadow:none; font-size:18px; touch-action:manipulation; }
       .menu-icon-row .icon-sq-btn::after { color:#d6e8ff; font-size:9px; letter-spacing:.8px; text-transform:uppercase; }
-      #btn-open-settings::after { content:'Settings'; }
-      #btn-open-help::after { content:'How to Play'; }
-      #btn-menu-sound::after { content:'Sound'; }
+      .menu-icon-row { justify-content:space-around; }
       #btn-open-about::after { content:'About'; }
+      .menu-icon-row #btn-community,.menu-icon-row #btn-open-about { width:auto; max-width:none; min-width:48px; min-height:48px; margin:0; padding:0 12px; font-size:18px; touch-action:manipulation; }
+      .menu-icon-row #btn-community { font-size:9px; }
+      .menu-icon-row #btn-community span { color:#d6e8ff; font-size:9px; letter-spacing:.8px; text-transform:uppercase; }
       .menu-falling-piece { opacity:.22; }
 
+      #profile-overlay { position:fixed; inset:0; z-index:125; width:100vw; height:100vh; height:100dvh; display:none; flex-direction:column; overflow:hidden; padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:radial-gradient(ellipse at 50% 0%,rgba(36,105,255,.36),transparent 55%),linear-gradient(180deg,#102d82,#07133f 72%); }
+      #profile-overlay.active { display:flex; }
+      .profile-screen-head { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; min-height:50px; margin-bottom:10px; }
+      .profile-screen-head h2 { margin:0; color:white; font-size:clamp(23px,7vw,31px); font-weight:1000; letter-spacing:1.5px; text-shadow:0 3px #17104c; }
+      .profile-close { width:48px; height:48px; border:1px solid #45c8ff; border-radius:10px; background:#102a78; color:#54d8ff; font-size:26px; }
+      .profile-screen-content { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; display:grid; align-content:start; gap:12px; padding-bottom:8px; }
+      .profile-identity { position:relative; display:flex; align-items:center; gap:13px; padding:16px; border:1px solid #70cfff; border-radius:15px; background:linear-gradient(130deg,#1e3d94,#12265f); box-shadow:0 5px 0 #07113b; }
+      .profile-avatar { display:grid; place-items:center; flex:0 0 58px; width:58px; height:58px; border:3px solid #64d8ff; border-radius:50%; background:linear-gradient(145deg,#27d8ff,#1455db); color:white; font-size:30px; font-weight:900; }
+      .profile-identity small { display:block; color:#8be9ff; font-size:10px; font-weight:900; letter-spacing:1px; }
+      .profile-identity strong { display:block; max-width:58vw; overflow-wrap:anywhere; margin-top:3px; color:white; font-size:20px; font-weight:900; }
+      .profile-identity button { margin-left:auto; min-width:48px; min-height:48px; border:1px solid #8bdcff; border-radius:10px; background:#1264d6; color:white; font-size:20px; }
+      .profile-section { overflow:hidden; border:1px solid #c9ecff; border-radius:12px; background:#0b1e63; box-shadow:0 4px 0 #06103d; }
+      .profile-section h3 { margin:0; padding:9px 12px; border-bottom:1px solid #09164a; background:#173bb0; color:#23d7ff; text-align:center; font-size:14px; letter-spacing:.6px; }
+      .profile-stat-row { display:flex; align-items:center; justify-content:space-between; min-height:42px; padding:8px 13px; border-bottom:1px solid #ffffff12; color:#eaf4ff; font-size:14px; }
+      .profile-stat-row:nth-child(odd) { background:#102878; }
+      .profile-stat-row:last-child { border-bottom:0; }
+      .profile-stat-row strong { color:white; font-size:15px; font-weight:900; }
+      .profile-mode-chips { display:flex; gap:8px; padding:13px; }
+      .profile-mode-chips span { flex:1; padding:12px 6px; border:1px solid #4ccfff; border-radius:9px; background:#12368e; color:#eaf8ff; text-align:center; font-size:12px; font-weight:900; }
+      .profile-account-link { min-height:48px; border:1px solid #65d8ff; border-radius:11px; background:linear-gradient(#1586ff,#1248d2); color:white; font-weight:900; letter-spacing:.4px; }
+
       @media (max-height: 700px) {
-        .mobile-menu-main { gap:9px; padding-bottom:26px; }
+        .mobile-menu-main { gap:7px; padding-top:52px; padding-bottom:10px; }
         .mobile-menu-main .brand-blocks { margin-bottom:4px; }
         .mobile-menu-main .brand-lockup { top:-10px; }
         .mobile-menu-main .brand-title { font-size:clamp(29px,8.5vw,40px); }
@@ -2108,6 +2161,19 @@
 
             <!-- Entrance Menu Overlay -->
             <div id="menu-overlay" class="board-overlay">
+              <div class="menu-topbar">
+                <button id="btn-open-profile" class="menu-profile-trigger" type="button" aria-label="Open player profile">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0" fill="currentColor"/></svg><i id="menu-online-dot" class="menu-online-dot" aria-hidden="true"></i>
+                </button>
+                <div class="menu-more-wrap">
+                  <button id="btn-menu-more" class="menu-more-trigger" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+                  <div id="menu-more-panel" class="menu-more-panel">
+                    <button id="btn-open-settings" type="button">⚙ &nbsp; Settings</button>
+                    <button id="btn-open-help" type="button">? &nbsp; How to Play</button>
+                    <button id="btn-menu-sound" type="button">🔊 &nbsp; Sound: On</button>
+                  </div>
+                </div>
+              </div>
               <div class="menu-block-field" aria-hidden="true">
                 <span class="menu-falling-piece menu-piece-i" style="--piece-x:12%;--fall-time:16s;--fall-delay:-1s"></span>
                 <span class="menu-falling-piece menu-piece-j" style="--piece-x:78%;--fall-time:14s;--fall-delay:-7s"></span>
@@ -2136,14 +2202,12 @@
                 <span id="net-badge-text">Online Mode</span>
               </div>
 
-              <button id="btn-play" class="arcade-btn arcade-btn-play">Play</button>
-
               <div class="mode-pill" role="tablist" aria-label="Game Mode">
                 <button id="pill-blitz" class="mode-pill-btn active" data-mode="blitz">Blitz 2m</button>
                 <button id="pill-marathon" class="mode-pill-btn" data-mode="marathon">Marathon</button>
               </div>
 
-              <button id="btn-community" class="arcade-btn arcade-btn-community">Community</button>
+              <button id="btn-play" class="arcade-btn arcade-btn-play">Play</button>
 
               <div class="hi-card">
                 <div class="hi-card-head">High Scores</div>
@@ -2153,12 +2217,41 @@
               </div>
 
               <div class="menu-icon-row">
-                <button id="btn-open-settings" class="icon-sq-btn" title="Settings" aria-label="Settings">⚙</button>
-                <button id="btn-open-help" class="icon-sq-btn" title="How to Play" aria-label="How to Play">?</button>
-                <button id="btn-menu-sound" class="icon-sq-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+                <button id="btn-community" class="icon-sq-btn" title="Community" aria-label="Community"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><circle cx="9" cy="8" r="3" fill="currentColor"/><circle cx="17" cy="9" r="2.4" fill="currentColor"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14 15.3a4.2 4.2 0 0 1 6.5 3.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Community</span></button>
                 <button id="btn-open-about" class="icon-sq-btn" title="About BrickBlitz" aria-label="About BrickBlitz">ⓘ</button>
               </div>
             </div>
+
+            <section id="profile-overlay" aria-hidden="true" aria-label="Player profile">
+              <div class="profile-screen-head">
+                <h2>PLAYER PROFILE</h2>
+                <button id="btn-profile-close" class="profile-close" type="button" aria-label="Close profile">×</button>
+              </div>
+              <div class="profile-screen-content">
+                <div class="profile-identity">
+                  <div class="profile-avatar" aria-hidden="true">B</div>
+                  <div><small>BRICKBLITZ PLAYER</small><strong id="local-profile-name">Guest Player</strong></div>
+                  <button id="btn-profile-account" type="button" aria-label="Online account profile">↗</button>
+                </div>
+                <section class="profile-section">
+                  <h3>PERSONAL BESTS</h3>
+                  <div class="profile-stat-row"><span>Blitz · 2 minutes</span><strong id="profile-blitz-best">0</strong></div>
+                  <div class="profile-stat-row"><span>Marathon</span><strong id="profile-marathon-best">0</strong></div>
+                </section>
+                <section class="profile-section">
+                  <h3>GAME COLLECTION</h3>
+                  <div class="profile-mode-chips"><span>⚡ 2 GAME MODES</span><span>▦ 7 BLOCK SHAPES</span></div>
+                </section>
+                <section class="profile-section">
+                  <h3>GENERAL STATS</h3>
+                  <div class="profile-stat-row"><span>Stats tracked since</span><strong id="profile-join-date">Today</strong></div>
+                  <div class="profile-stat-row"><span>Games started</span><strong id="profile-games-played">0</strong></div>
+                  <div class="profile-stat-row"><span>Tracked lines cleared</span><strong id="profile-total-lines">0</strong></div>
+                  <div class="profile-stat-row"><span>Favorite mode</span><strong id="profile-favorite-mode">—</strong></div>
+                </section>
+                <button id="btn-profile-account-text" class="profile-account-link" type="button">ONLINE ACCOUNT &amp; COMMUNITY</button>
+              </div>
+            </section>
 
             <!-- 3-2-1 Countdown Overlay -->
             <div id="countdown-overlay" class="board-overlay">
@@ -2410,11 +2503,16 @@
           </div>
 
           <div id="hub-chat-panel" style="display:none;">
-            <div id="chat-box" class="chat-box"></div>
-            <form id="chat-form" class="chat-send-row">
-              <input id="chat-input" class="comm-input" type="text" maxlength="300" placeholder="Say hello to other players..." required />
-              <button class="comm-submit" type="submit" style="white-space:nowrap;">Send</button>
-            </form>
+            <div id="chat-box" class="chat-box" role="log" aria-live="polite" aria-label="Community messages"></div>
+            <div class="chat-composer-wrap">
+              <div id="chat-emoji-picker" class="chat-emoji-picker" role="group" aria-label="Choose an emoji"></div>
+              <form id="chat-form" class="chat-send-row" aria-label="Send a community message">
+                <button id="chat-emoji-toggle" class="chat-emoji-toggle" type="button" aria-label="Open emoji picker" aria-expanded="false" aria-controls="chat-emoji-picker">☺</button>
+                <input id="chat-input" class="comm-input" type="text" maxlength="300" placeholder="Message" autocomplete="off" required />
+                <button class="chat-send-btn" type="submit" aria-label="Send message">➤</button>
+              </form>
+            </div>
+            <div id="chat-send-status" class="chat-send-status" aria-live="polite"></div>
           </div>
 
           <div id="hub-profile-panel" style="display:none;">

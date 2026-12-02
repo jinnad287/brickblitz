@@ -896,6 +896,9 @@ class BrickBlitzGame {
     this.blitzTimer = this.blitzDuration;
     this.elapsedSeconds = 0;
 
+    const startedKey = `brickblitz_games_${this.mode}`;
+    localStorage.setItem(startedKey, String((parseInt(localStorage.getItem(startedKey) || '0', 10) || 0) + 1));
+
     this.hideAllOverlays();
 
     this.nextType = this.takeFromBag();
@@ -1166,6 +1169,8 @@ class BrickBlitzGame {
       const points = SCORE_BASE[count] * this.level * multiplier;
       this.score += points;
       this.lines += count;
+      const totalLines = parseInt(localStorage.getItem('brickblitz_total_lines') || '0', 10) || 0;
+      localStorage.setItem('brickblitz_total_lines', String(totalLines + count));
       if (this.options.showAnimations) {
         this.shakeAmount = Math.min(18, 6 * count);
       }
@@ -1806,6 +1811,7 @@ class MenuManager {
   }
 
   static init() {
+    if (!localStorage.getItem('brickblitz_joined_at')) localStorage.setItem('brickblitz_joined_at', String(Date.now()));
     const gameCanvas = document.getElementById('game-canvas');
     const previewCanvas = document.getElementById('preview-canvas');
     const holdCanvas = document.getElementById('hold-canvas');
@@ -2073,7 +2079,27 @@ class MenuManager {
     const sideSound = document.getElementById('btn-sound');
     const menuSound = document.getElementById('btn-menu-sound');
     if (sideSound) sideSound.textContent = muted ? '🔇 Muted' : '🔊 Sound';
-    if (menuSound) menuSound.textContent = muted ? '🔇' : '🔊';
+    if (menuSound) menuSound.textContent = muted ? '🔇   Sound: Off' : '🔊   Sound: On';
+  }
+
+  static renderLocalProfile() {
+    const getCount = (key) => parseInt(localStorage.getItem(key) || '0', 10) || 0;
+    const blitzGames = getCount('brickblitz_games_blitz');
+    const marathonGames = getCount('brickblitz_games_marathon');
+    const name = community.profile?.username || localStorage.getItem('brickblitz_player_name') || 'Guest Player';
+    const values = {
+      'local-profile-name': name === 'Guest Player' || name.startsWith('@') ? name : `@${name}`,
+      'profile-blitz-best': getCount('brickblitz_hi_blitz').toLocaleString(),
+      'profile-marathon-best': getCount('brickblitz_hi_marathon').toLocaleString(),
+      'profile-join-date': new Date(parseInt(localStorage.getItem('brickblitz_joined_at') || Date.now(), 10)).toLocaleDateString(),
+      'profile-games-played': (blitzGames + marathonGames).toLocaleString(),
+      'profile-total-lines': getCount('brickblitz_total_lines').toLocaleString(),
+      'profile-favorite-mode': blitzGames === marathonGames ? '—' : blitzGames > marathonGames ? 'Blitz' : 'Marathon',
+    };
+    Object.entries(values).forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    });
   }
 
   static toggleSound() {
@@ -2126,6 +2152,45 @@ class MenuManager {
       ev.currentTarget.blur();
       this.openPopup('about');
     });
+
+    const moreButton = document.getElementById('btn-menu-more');
+    const morePanel = document.getElementById('menu-more-panel');
+    moreButton?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const open = morePanel?.classList.toggle('open') || false;
+      moreButton.setAttribute('aria-expanded', String(open));
+    });
+    morePanel?.addEventListener('click', (ev) => {
+      if (ev.target.closest('button')) {
+        morePanel.classList.remove('open');
+        moreButton?.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('click', (ev) => {
+      if (!ev.target.closest('.menu-more-wrap')) {
+        morePanel?.classList.remove('open');
+        moreButton?.setAttribute('aria-expanded', 'false');
+      }
+    });
+    const profile = document.getElementById('profile-overlay');
+    const closeProfile = () => {
+      profile?.classList.remove('active');
+      profile?.setAttribute('aria-hidden', 'true');
+      document.getElementById('menu-overlay')?.classList.add('active');
+    };
+    document.getElementById('btn-open-profile')?.addEventListener('click', () => {
+      this.renderLocalProfile();
+      document.getElementById('menu-overlay')?.classList.remove('active');
+      profile?.classList.add('active');
+      profile?.setAttribute('aria-hidden', 'false');
+    });
+    document.getElementById('btn-profile-close')?.addEventListener('click', closeProfile);
+    const openAccountProfile = async () => {
+      closeProfile();
+      await this.openCommunityModal('best', 'profile');
+    };
+    document.getElementById('btn-profile-account')?.addEventListener('click', openAccountProfile);
+    document.getElementById('btn-profile-account-text')?.addEventListener('click', openAccountProfile);
 
     // Pause overlay buttons
     document.getElementById('btn-resume')?.addEventListener('click', (ev) => {
@@ -2675,10 +2740,14 @@ class MenuManager {
     const commBtn = document.getElementById('btn-community');
     const setStatus = (online, checking = false) => {
       if (badge) badge.classList.toggle('offline', !online);
+      const profileButton = document.getElementById('menu-online-dot')?.closest('.menu-profile-trigger');
+      profileButton?.classList.toggle('online', online && !checking);
+      profileButton?.setAttribute('aria-label', `Open player profile, ${checking ? 'checking connection' : online ? 'online' : 'offline'}`);
       if (badgeText) badgeText.textContent = checking ? 'Checking Connection' : online ? 'Online Mode' : 'Offline Mode';
       if (commBtn) {
         commBtn.disabled = checking || !online;
-        commBtn.textContent = checking ? 'Checking Connection…' : online ? 'Community' : 'Community (Offline)';
+        commBtn.setAttribute('aria-label', online ? 'Community' : 'Community unavailable offline');
+        commBtn.title = online ? 'Community' : 'Connect to use Community';
       }
     };
 
@@ -2951,17 +3020,66 @@ class MenuManager {
       });
     });
 
-    // Send chat message
-    document.getElementById('chat-form')?.addEventListener('submit', async (ev) => {
+    // Emoji picker and message composer
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const emojiButton = document.getElementById('chat-emoji-toggle');
+    const emojiPicker = document.getElementById('chat-emoji-picker');
+    const chatStatus = document.getElementById('chat-send-status');
+    const chatEmojis = ['😀','😃','😄','😁','😆','🥹','😂','🤣','😊','😎','😍','🥰','😘','😉','🙌','👏','👍','👎','❤️','🧡','💛','💚','💙','💜','🔥','✨','🎉','💯','🤔','😅','😴','🙏','💪','😢','😮','✅','❌','☕','🌟','👋'];
+    if (emojiPicker) {
+      emojiPicker.innerHTML = chatEmojis.map((emoji) => `<button type="button" aria-label="Insert ${emoji}">${emoji}</button>`).join('');
+    }
+    const setEmojiPickerOpen = (open) => {
+      emojiPicker?.classList.toggle('open', open);
+      emojiPicker?.setAttribute('aria-hidden', String(!open));
+      emojiButton?.setAttribute('aria-expanded', String(open));
+    };
+    emojiButton?.addEventListener('click', () => setEmojiPickerOpen(!emojiPicker?.classList.contains('open')));
+    emojiPicker?.addEventListener('click', (ev) => {
+      const button = ev.target.closest('button');
+      if (!button || !chatInput) return;
+      const emoji = button.textContent || '';
+      const start = chatInput.selectionStart ?? chatInput.value.length;
+      const end = chatInput.selectionEnd ?? start;
+      if (chatInput.value.length + emoji.length - (end - start) <= 300) {
+        chatInput.setRangeText(emoji, start, end, 'end');
+      }
+      chatInput.focus();
+      setEmojiPickerOpen(false);
+    });
+    document.addEventListener('click', (ev) => {
+      if (!ev.target.closest('.chat-composer-wrap')) setEmojiPickerOpen(false);
+    });
+    chatInput?.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && emojiPicker?.classList.contains('open')) {
+        setEmojiPickerOpen(false);
+        emojiButton?.focus();
+      }
+    });
+    chatInput?.addEventListener('input', () => {
+      if (chatStatus?.textContent === 'Sent') chatStatus.textContent = '';
+    });
+
+    chatForm?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const input = document.getElementById('chat-input');
-      if (!input || !input.value.trim()) return;
-      const text = input.value;
-      input.value = '';
+      if (!chatInput || !chatInput.value.trim()) return;
+      const text = chatInput.value.trim();
+      const sendButton = chatForm.querySelector('.chat-send-btn');
+      if (sendButton?.disabled) return;
+      if (sendButton) sendButton.disabled = true;
+      if (chatStatus) chatStatus.textContent = 'Sending…';
       try {
         await community.sendChatMessage(text);
+        chatInput.value = '';
+        if (chatStatus) chatStatus.textContent = 'Sent';
+        setEmojiPickerOpen(false);
+        chatInput.focus();
       } catch (err) {
         console.warn('Send chat failed:', err);
+        if (chatStatus) chatStatus.textContent = err?.message || 'Message could not be sent. Try again.';
+      } finally {
+        if (sendButton) sendButton.disabled = false;
       }
     });
   }
@@ -3017,6 +3135,7 @@ class MenuManager {
 
     if (userPill) userPill.style.display = 'inline-flex';
     if (userLabel) userLabel.textContent = `@${community.profile.username}`;
+    localStorage.setItem('brickblitz_player_name', community.profile.username);
     const profileName = document.getElementById('profile-current-username');
     if (profileName) profileName.textContent = `@${community.profile.username}`;
     const cooldown = document.getElementById('profile-username-cooldown');
@@ -3086,17 +3205,33 @@ class MenuManager {
     const box = document.getElementById('chat-box');
     if (!box) return;
     if (!msgs.length) {
-      box.innerHTML = '<div style="font-size:12px;color:#64748b;text-align:center;margin-top:20px;">No messages yet. Start the conversation!</div>';
+      box.innerHTML = '<div class="chat-empty">No messages yet. Start the conversation!</div>';
       return;
     }
     const myUid = community.user?.uid;
-    box.innerHTML = msgs.map((m) => `
-      <div class="chat-msg ${m.uid === myUid ? 'me' : ''}">
-        <div class="chat-msg-head">@${this.escapeHtml(m.username || 'player')}</div>
-        <div>${this.escapeHtml(m.text || '')}</div>
-      </div>
-    `).join('');
-    box.scrollTop = box.scrollHeight;
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 72;
+    box.innerHTML = msgs.map((m) => {
+      const isMe = Boolean(myUid && m.uid === myUid);
+      let time = '';
+      try {
+        const createdAt = typeof m.createdAt?.toDate === 'function'
+          ? m.createdAt.toDate()
+          : m.createdAt instanceof Date ? m.createdAt : null;
+        if (createdAt && !Number.isNaN(createdAt.getTime())) {
+          time = createdAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        }
+      } catch { /* A pending server timestamp may not be available yet. */ }
+      return `
+        <div class="chat-msg-row ${isMe ? 'me' : ''}">
+          <article class="chat-msg">
+            <div class="chat-msg-head">${isMe ? 'You' : `@${this.escapeHtml(m.username || 'player')}`}</div>
+            <div class="chat-msg-body">${this.escapeHtml(m.text || '')}</div>
+            ${time ? `<time class="chat-msg-time">${this.escapeHtml(time)}</time>` : ''}
+          </article>
+        </div>
+      `;
+    }).join('');
+    if (nearBottom) box.scrollTop = box.scrollHeight;
   }
 }
 
